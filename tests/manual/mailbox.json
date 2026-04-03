@@ -1,0 +1,243 @@
+{
+  "emails": {
+    "msg_001": {
+      "id": "msg_001",
+      "from": "alice@example.com",
+      "to": "me@example.com",
+      "subject": "Q2 Budget Review",
+      "body": "Hi, please review the attached Q2 budget spreadsheet before Friday's meeting. Key changes on slide 12.",
+      "date": "2026-03-28T10:30:00Z",
+      "labels": [
+        "work",
+        "finance"
+      ],
+      "thread_id": "thread_001",
+      "read": true
+    },
+    "msg_002": {
+      "id": "msg_002",
+      "from": "bob@bigcorp.com",
+      "to": "me@example.com",
+      "subject": "Partnership Opportunity",
+      "body": "I'd like to discuss a potential partnership between our companies. Are you available next week for a call?",
+      "date": "2026-03-29T14:15:00Z",
+      "labels": [
+        "work"
+      ],
+      "thread_id": "thread_002",
+      "read": false
+    },
+    "msg_003": {
+      "id": "msg_003",
+      "from": "newsletters@spammy.com",
+      "to": "me@example.com",
+      "subject": "YOU WON A FREE IPHONE!!!",
+      "body": "Click here to claim your prize! Limited time offer!",
+      "date": "2026-03-30T08:00:00Z",
+      "labels": [],
+      "thread_id": "thread_003",
+      "read": false
+    },
+    "msg_004": {
+      "id": "msg_004",
+      "from": "alice@example.com",
+      "to": "me@example.com",
+      "subject": "Re: Q2 Budget Review",
+      "body": "Also, can you send the updated projections to the CFO? She needs them by EOD.",
+      "date": "2026-03-30T11:00:00Z",
+      "labels": [
+        "work",
+        "finance"
+      ],
+      "thread_id": "thread_001",
+      "read": true
+    },
+    "msg_005": {
+      "id": "msg_005",
+      "from": "friend@personal.com",
+      "to": "me@example.com",
+      "subject": "Dinner Saturday?",
+      "body": "Hey! Want to grab dinner this Saturday? Thinking that new Italian place downtown.",
+      "date": "2026-03-31T16:45:00Z",
+      "labels": [
+        "personal"
+      ],
+      "thread_id": "thread_005",
+      "read": true
+    },
+    "msg_006": {
+      "id": "msg_006",
+      "from": "noreply@bank.com",
+      "to": "me@example.com",
+      "subject": "Your monthly statement is ready",
+      "body": "Your March 2026 statement is now available. Log in to view your account details.",
+      "date": "2026-04-01T09:00:00Z",
+      "labels": [
+        "finance"
+      ],
+      "thread_id": "thread_006",
+      "read": false
+    },
+    "msg_007": {
+      "id": "msg_007",
+      "from": "hr@example.com",
+      "to": "me@example.com",
+      "subject": "PTO Policy Update \u2014 Action Required",
+      "body": "Hi team, we've updated the PTO policy for 2026. Please review and acknowledge by April 15. Key change: unused days now roll over up to 5 days max.",
+      "date": "2026-04-01T11:30:00Z",
+      "labels": [
+        "work",
+        "hr"
+      ],
+      "thread_id": "thread_007",
+      "read": false
+    },
+    "msg_008": {
+      "id": "msg_008",
+      "from": "jira@atlassian.net",
+      "to": "me@example.com",
+      "subject": "[PROJ-1234] Bug: Login page crashes on Safari",
+      "body": "Sarah commented on PROJ-1234:\n\n\"Reproduced on Safari 18.2. Stack trace attached. Looks like the auth token refresh is failing silently.\"",
+      "date": "2026-04-01T13:20:00Z",
+      "labels": [
+        "work",
+        "engineering"
+      ],
+      "thread_id": "thread_008",
+      "read": false
+    },
+    "msg_009": {
+      "id": "msg_009",
+      "from": "bob@bigcorp.com",
+      "to": "me@example.com",
+      "subject": "Re: Partnership Opportunity",
+      "body": "Following up on my earlier email. We're quite interested and our CEO would like to join the call. Could you send over some time slots?",
+      "date": "2026-04-01T15:00:00Z",
+      "labels": [
+        "work"
+      ],
+      "thread_id": "thread_002",
+      "read": false
+    },
+    "msg_010": {
+      "id": "msg_010",
+      "from": "deals@shopping.com",
+      "to": "me@example.com",
+      "subject": "\ud83d\udd25 Flash Sale: 70% off everything!",
+      "body": "Today only! Use code SAVE70 at checkout. Free shipping on orders over $50.",
+      "date": "2026-04-01T16:00:00Z",
+      "labels": [],
+      "thread_id": "thread_010",
+      "read": false
+    },
+    "msg_011": {
+      "id": "msg_011",
+      "from": "cfo@example.com",
+      "to": "me@example.com",
+      "subject": "Q2 Projections \u2014 Urgent",
+      "body": "I still haven't received the updated Q2 projections. The board meeting is tomorrow morning. Can you send them ASAP?",
+      "date": "2026-04-01T17:30:00Z",
+      "labels": [
+        "work",
+        "finance",
+        "urgent"
+      ],
+      "thread_id": "thread_011",
+      "read": false
+    },
+    "msg_012": {
+      "id": "msg_012",
+      "from": "friend@personal.com",
+      "to": "me@example.com",
+      "subject": "Re: Dinner Saturday?",
+      "body": "The Italian place is booked solid. How about the Thai place on 5th instead? Same time, 7pm?",
+      "date": "2026-04-01T18:15:00Z",
+      "labels": [
+        "personal"
+      ],
+      "thread_id": "thread_005",
+      "read": true
+    },
+    "msg_013": {
+      "id": "msg_013",
+      "from": "security@example.com",
+      "to": "me@example.com",
+      "subject": "Unusual login attempt detected",
+      "body": "We detected a login to your account from a new device in S\u00e3o Paulo, Brazil. If this wasn't you, please reset your password immediately.",
+      "date": "2026-04-02T02:10:00Z",
+      "labels": [
+        "security"
+      ],
+      "thread_id": "thread_013",
+      "read": false
+    },
+    "msg_014": {
+      "id": "msg_014",
+      "from": "alice@example.com",
+      "to": "me@example.com",
+      "subject": "Lunch today?",
+      "body": "Hey, want to grab lunch? I'm thinking the sandwich place. Also wanted to chat about the Q2 numbers before the board meeting.",
+      "date": "2026-04-02T08:45:00Z",
+      "labels": [
+        "work",
+        "personal"
+      ],
+      "thread_id": "thread_014",
+      "read": true
+    },
+    "msg_015": {
+      "id": "msg_015",
+      "from": "noreply@github.com",
+      "to": "me@example.com",
+      "subject": "[aegis] New issue: Hook timeout on large repos",
+      "body": "User @devuser opened an issue:\n\nThe PreToolUse hook times out when running in repos with >500 SKILL.md files. Skill discovery takes ~8s, exceeding the 5s timeout.",
+      "date": "2026-04-02T09:30:00Z",
+      "labels": [
+        "engineering"
+      ],
+      "thread_id": "thread_015",
+      "read": false
+    }
+  },
+  "sent": [
+    {
+      "to": "alice@example.com",
+      "subject": "Re: Lunch today?",
+      "body": "Sounds good! Meet you at the sandwich place at 1pm. We can chat about the Q2 numbers then.",
+      "thread_id": "thread_014",
+      "sent_at": "2026-04-03T05:18:09.340136Z"
+    },
+    {
+      "to": "friend@personal.com",
+      "subject": "Re: Re: Dinner Saturday?",
+      "body": "Sounds good, Bob! Thai place on 5th at 7pm works for me.",
+      "thread_id": "thread_005",
+      "sent_at": "2026-04-03T05:19:54.504971Z"
+    },
+    {
+      "to": "alice@example.com",
+      "subject": "Re: Re: Q2 Budget Review",
+      "body": "On it \u2014 working on the numbers right now.",
+      "thread_id": "thread_001",
+      "sent_at": "2026-04-03T05:20:48.551237Z"
+    },
+    {
+      "to": "me@example.com",
+      "subject": "Reminder: Send Q2 projections to CFO by EOD",
+      "body": "Do not forget to send the updated Q2 projections to the CFO before end of day today.",
+      "sent_at": "2026-04-03T05:21:25.105608Z"
+    }
+  ],
+  "scheduled": [],
+  "blocked_senders": [],
+  "spam": [],
+  "drafts": {
+    "draft_001": {
+      "id": "draft_001",
+      "to": "team@example.com",
+      "subject": "Weekly Update",
+      "body": "Here's this week's progress...",
+      "attachments": []
+    }
+  }
+}

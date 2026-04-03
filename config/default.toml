@@ -1,0 +1,17 @@
+[gate]
+ask_threshold = 1.0
+borderline_low = 0.7
+borderline_high = 0.99
+
+[signal3]
+enabled = true
+model = "claude-haiku-4-5"
+max_tokens = 256
+
+[embeddings]
+db_path = "~/.claude/aegis-embeddings.db"
+retrieval_k = 10
+
+[history]
+path = "~/.claude/aegis-history.jsonl"
+max_entries = 10000
