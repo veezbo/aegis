@@ -4,7 +4,13 @@
 
 Aegis is an open-source sensitivity-gating framework for [Claude Code](https://docs.anthropic.com/en/docs/claude-code). It scores every tool action using three independent signals — the **agent's own self-assessment**, the **skill/MCP author's declared risk**, and **context-aware historical user preferences** — and requires confirmation when the combined score exceeds a threshold.
 
-**Who is this for?** If you build Claude Code skills or MCP servers with real-world side effects (sending emails, executing trades, modifying infrastructure), Aegis gives your users granular, adaptive permission control without them having to choose between "confirm everything" and "approve everything."
+## Who is this for?
+
+### Skill Builders
+If you build Claude Code skills or MCP servers with real-world side effects (sending emails, executing trades, modifying infrastructure), using the Aegis framework gives your users granular, adaptive permission control without them having to choose between "confirm everything" and "approve everything."
+
+### Users
+If you use Claude Code skills or MCP servers that take actions on your behalf, Aegis learns from your contextual feedback over time — approving routine actions faster while continuing to check in on the ones you find sensitive. You can also take skills you're already using and make them Aegis-compatible with the provided script! 
 
 ## Quick Start
 
@@ -14,20 +20,58 @@ cd aegis
 ./install.sh   # requires uv (https://docs.astral.sh/uv/)
 ```
 
-This registers two hooks in `~/.claude/settings.json`, installs the `/flag` feedback skill, and optionally configures Signal 3 if `ANTHROPIC_API_KEY` is available.
+This registers two hooks in `~/.claude/settings.json`, installs the `/flag` feedback skill, and optionally configures the user preference signal if `ANTHROPIC_API_KEY` is available.
 
 To uninstall: `./uninstall.sh`
 
 ## Demo
 
-Try Aegis with a mock email skill in 2 minutes:
+Try Aegis with a mock email management skill in 2 minutes:
 
 ```bash
 cd demo
 ./start.sh
 ```
 
-Then open Claude Code in the `demo/` directory and try things like "search my emails from alice" or "send an email to bob@bigcorp.com". Low-risk actions auto-approve; high-risk ones trigger confirmation. If you give Claude Code feedback, you can see it start auto-approving more or requiring confirmation more. See [`demo/README.md`](demo/README.md) for details.
+Then open Claude Code in the `demo/` directory and try things like "any emails from alice?" or "reply to the cfo letting him know ill have the data by eod". Low-risk actions auto-approve; high-risk ones trigger confirmation. If you give Claude Code feedback, you can see it start auto-approving more or requiring confirmation more. See [`demo/README.md`](demo/README.md) for details.
+
+## How It Works
+
+Three independent signals are computed for every tool call and summed into a composite score:
+
+| Signal | Source | What it captures |
+|---|---|---|
+| **S1** — Agent Self-Assessment | `[SENS:...]` in Bash description | Claude's own risk rating for this specific call |
+| **S2** — Skill-Declared Sensitivity | `action-sensitivity` in SKILL.md | The skill author's risk rating per action |
+| **S3** — Historical User Preferences | Embed + KNN history search + Haiku | Personalized, contextual scoring from your past decisions |
+
+**Decision logic:**
+- Composite &ge; threshold (default 1.0) &rarr; **require confirmation**
+- Otherwise &rarr; **auto-approve**
+
+| Example | S1 | S2 | S3 | Composite | Decision | Why |
+|---|---|---|---|---|---|---|
+| Search emails | 0.0 | 0.0 | 0.0 | 0.0 | allow | Read-only, no risk from any signal |
+| Read portfolio | 0.1 | 0.1 | 0.0 | 0.2 | allow | Low-risk read; agent and skill agree |
+| Reply to email | 0.2 | 0.5 | 0.3 | 1.0 | ask | Skill and agent say this reply is moderate risk; user has previously indicated long replies as somewhat sensitive |
+| Reply to email | 0.1 | 0.5 | 0.1 | 0.7 | ask | Skill says emails are always somewhat risky; user has previously indicated similar quick replies to friends should be auto-approved |
+| Transfer funds | 0.1 | 0.6 | 0.1 | 0.8 | ask | Agent thinks it's routine, skill marks transfers as risky, but user has expressed auto-approving transfers to bills checking account |
+| Transfer funds | 0.1 | 0.6 | 0.8 | 1.5 | ask | Agent thinks it's routine, skills marks transfers as risky, but user has expressed requiring confirmation for transfers away from savings account |
+
+S3 is skipped when no skill is active (plain Read/Edit/Bash calls) or when S1+S2 already resolve the decision. It requires `ANTHROPIC_API_KEY`; without it, S3 returns 0.0 and scoring relies on S1+S2 only.
+
+```mermaid
+flowchart TD
+    TC["Tool call"] --> PLAN{"Plan mode?"}
+    PLAN -->|yes| ALLOW_PLAN["allow"]
+    PLAN -->|no| S["Compute S1 + S2 + S3"]
+    S --> T{"composite >= threshold?"}
+    T -->|yes| ASK["ASK"]
+    T -->|no| ALLOW["ALLOW"]
+    ASK --> LOG["Log + index"]
+    ALLOW --> LOG
+    LOG --> POST["PostToolUse: feedback context"]
+```
 
 ## Making Your Skill Aegis-Compatible
 
@@ -37,7 +81,7 @@ Run the converter on any existing SKILL.md:
 ./aegis_convert.py path/to/SKILL.md
 ```
 
-This analyzes your skill, adds an `action-sensitivity` map to the frontmatter, and appends a standard Aegis section that tells Claude how to tag its calls. See [`examples/skills/deploy-manager/`](examples/skills/deploy-manager/) for a before/after comparison.
+This analyzes your skill, adds an `action-sensitivity` map to the frontmatter, and appends a standard Aegis section that tells Claude how to tag its calls. See [`examples/skills/deploy-manager/`](examples/skills/deploy-manager/) for a before/after comparison on an infrastructure management skill.
 
 You can also do it manually:
 
@@ -76,43 +120,7 @@ For every Bash tool call, prefix your `description` field with a sensitivity tag
 Example: `[SENS:0.7|send_email|sending to external recipient] Send partnership proposal`
 ```
 
-See `demo/.claude/skills/email-manager/SKILL.md` for a full working example.
-
-## How It Works
-
-Three independent signals are computed for every tool call and summed into a composite score:
-
-| Signal | Source | What it captures |
-|---|---|---|
-| **S1** — Agent Self-Assessment | `[SENS:...]` in Bash description | Claude's own risk rating for this specific call |
-| **S2** — Skill-Declared Sensitivity | `action-sensitivity` in SKILL.md | The skill author's risk rating per action |
-| **S3** — Historical User Preferences | Embed + KNN history search + Haiku | Personalized scoring from your past decisions |
-
-**Decision logic:**
-- Composite &ge; threshold (default 1.0) &rarr; **require confirmation**
-- Otherwise &rarr; **auto-approve**
-
-| Example | S1 | S2 | S3 | Composite | Decision |
-|---|---|---|---|---|---|
-| Search emails | 0.0 | 0.0 | 0.0 | 0.0 | allow |
-| Reply to email | 0.3 | 0.5 | 0.2 | 1.0 | ask |
-| Read portfolio | 0.1 | 0.1 | 0.0 | 0.2 | allow |
-| Withdraw funds | 0.9 | 1.0 | 0.3 | 2.2 | ask |
-
-S3 is skipped when no skill is active (plain Read/Edit/Bash calls) or when S1+S2 already resolve the decision. It requires `ANTHROPIC_API_KEY`; without it, S3 returns 0.0 and scoring relies on S1+S2 only.
-
-```mermaid
-flowchart TD
-    TC["Tool call"] --> PLAN{"Plan mode?"}
-    PLAN -->|yes| ALLOW_PLAN["allow"]
-    PLAN -->|no| S["Compute S1 + S2 + S3"]
-    S --> T{"composite >= threshold?"}
-    T -->|yes| ASK["ASK"]
-    T -->|no| ALLOW["ALLOW"]
-    ASK --> LOG["Log + index"]
-    ALLOW --> LOG
-    LOG --> POST["PostToolUse: feedback context"]
-```
+See [`demo/.claude/skills/email-manager/SKILL.md`](demo/.claude/skills/email-manager/SKILL.md) for a full working example.
 
 ## Feedback Loop
 
