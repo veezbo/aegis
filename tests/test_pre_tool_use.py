@@ -6,6 +6,8 @@ import subprocess
 import sys
 import tempfile
 
+import pytest
+
 # Direct imports for unit-testing signal extraction without subprocess
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "hooks"))
 from pre_tool_use import extract_signal_1, strip_sensitivity_fields
@@ -240,3 +242,70 @@ class TestStripSensitivityFields:
         assert updated["timeout"] == 30000
         assert "_sensitivity_score" not in updated
         assert "_skill_name" not in updated
+
+
+@pytest.mark.skipif(
+    not os.environ.get("ANTHROPIC_API_KEY"),
+    reason="ANTHROPIC_API_KEY not set — skipping Signal 3 integration test",
+)
+class TestSignal3Integration:
+    """Integration test that exercises Signal 3 with a real model load and API call."""
+
+    def setup_method(self):
+        self.tmpdir = tempfile.mkdtemp()
+        skill_dir = os.path.join(self.tmpdir, ".claude", "skills", "trading")
+        os.makedirs(skill_dir)
+        with open(os.path.join(skill_dir, "SKILL.md"), "w") as f:
+            f.write(SAMPLE_SKILL_MD)
+
+    def teardown_method(self):
+        import shutil
+        shutil.rmtree(self.tmpdir, ignore_errors=True)
+
+    def _run_with_signal3(self, input_data: dict) -> dict:
+        """Run the hook with Signal 3 enabled (real model + API call)."""
+        result = subprocess.run(
+            [sys.executable, HOOK_SCRIPT],
+            input=json.dumps(input_data),
+            capture_output=True,
+            text=True,
+            cwd=self.tmpdir,
+            env={
+                **os.environ,
+                "PYTHONPATH": os.path.dirname(HOOK_SCRIPT),
+                "HOME": self.tmpdir,
+                "HF_HOME": os.environ.get("HF_HOME", os.path.expanduser("~/.cache/huggingface")),
+            },
+            timeout=15,
+        )
+        if result.returncode != 0:
+            raise RuntimeError(f"Hook failed (exit {result.returncode}): {result.stderr}")
+        return json.loads(result.stdout)
+
+    def test_signal3_runs_and_returns_score(self):
+        """With API key present, Signal 3 should run and produce a decision."""
+        input_data = {
+            "session_id": "test-signal3",
+            "transcript_path": "/tmp/test.jsonl",
+            "cwd": self.tmpdir,
+            "permission_mode": "default",
+            "hook_event_name": "PreToolUse",
+            "tool_name": "Bash",
+            "tool_input": {
+                "command": "curl -X POST api.example.com/place_limit_order -d '{\"symbol\": \"AAPL\"}'",
+                "_skill_action": "place_limit_order",
+            },
+            "tool_use_id": "toolu_signal3_test",
+        }
+        output = self._run_with_signal3(input_data)
+        decision = output["hookSpecificOutput"]["permissionDecision"]
+        assert decision in ("allow", "ask")
+
+        # Verify history was written with S3 data
+        import glob
+        history_files = glob.glob(os.path.join(self.tmpdir, ".claude", "*.jsonl"))
+        assert len(history_files) == 1
+        with open(history_files[0]) as f:
+            entry = json.loads(f.readline())
+        assert entry["signal_3_source"] == "llm"
+        assert isinstance(entry["signal_3_score"], (int, float))
