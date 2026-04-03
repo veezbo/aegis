@@ -2,12 +2,12 @@
 """
 Manual test: run email-manager scenarios through the Aegis hooks.
 
-Run from the tests/manual/ directory so the email-manager SKILL.md is
+Run from the demo/ directory so the email-manager SKILL.md is
 discovered. Each scenario prints the hook's decision and reasoning.
 
 Usage:
-    cd tests/manual
-    uv run --project ../.. python run_email_scenarios.py
+    cd demo
+    uv run --project .. python run_email_scenarios.py
 """
 
 import json
@@ -15,7 +15,7 @@ import os
 import subprocess
 import sys
 
-PROJ_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+PROJ_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PRE_HOOK = os.path.join(PROJ_DIR, "hooks", "pre_tool_use.py")
 POST_HOOK = os.path.join(PROJ_DIR, "hooks", "post_tool_use.py")
 # CWD = this directory, so the email-manager skill is discovered
