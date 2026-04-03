@@ -2,7 +2,7 @@
 
 **A**gent **E**xecution **G**overnance with **I**ncremental **S**coring
 
-Aegis is a sensitivity gating system for [Claude Code](https://docs.anthropic.com/en/docs/claude-code). It evaluates tool actions using three independent signals and decides whether to auto-approve, require confirmation, or block outright. It learns from your feedback over time.
+Aegis is an open-source sensitivity-gating framework for [Claude Code](https://docs.anthropic.com/en/docs/claude-code). It scores every tool action using three independent signals — the **agent's own self-assessment**, the **skill/MCP author's declared risk**, and **context-aware historical user preferences** — and requires confirmation when the combined score exceeds a threshold.
 
 **Who is this for?** If you build Claude Code skills or MCP servers with real-world side effects (sending emails, executing trades, modifying infrastructure), Aegis gives your users granular, adaptive permission control without them having to choose between "confirm everything" and "approve everything."
 
@@ -18,6 +18,17 @@ This registers two hooks in `~/.claude/settings.json`, installs the `/flag` feed
 
 To uninstall: `./uninstall.sh`
 
+## Demo
+
+Try Aegis with a mock email skill in 2 minutes:
+
+```bash
+cd demo
+./start.sh
+```
+
+Then open Claude Code in the `demo/` directory and try things like "search my emails from alice" or "send an email to bob@bigcorp.com". Low-risk actions auto-approve; high-risk ones trigger confirmation. If you give Claude Code feedback, you can see it start auto-approving more or requiring confirmation more. See [`demo/README.md`](demo/README.md) for details.
+
 ## Making Your Skill Aegis-Compatible
 
 Run the converter on any existing SKILL.md:
@@ -26,7 +37,7 @@ Run the converter on any existing SKILL.md:
 ./aegis_convert.py path/to/SKILL.md
 ```
 
-This analyzes your skill, adds an `action-sensitivity` map to the frontmatter, and appends a standard Aegis section that tells Claude how to tag its calls. See [`examples/`](examples/) for a before/after comparison.
+This analyzes your skill, adds an `action-sensitivity` map to the frontmatter, and appends a standard Aegis section that tells Claude how to tag its calls. See [`examples/skills/deploy-manager/`](examples/skills/deploy-manager/) for a before/after comparison.
 
 You can also do it manually:
 
@@ -65,7 +76,7 @@ For every Bash tool call, prefix your `description` field with a sensitivity tag
 Example: `[SENS:0.7|send_email|sending to external recipient] Send partnership proposal`
 ```
 
-See `tests/manual/.claude/skills/email-manager/SKILL.md` for a full working example.
+See `demo/.claude/skills/email-manager/SKILL.md` for a full working example.
 
 ## How It Works
 
@@ -75,7 +86,7 @@ Three independent signals are computed for every tool call and summed into a com
 |---|---|---|
 | **S1** — Agent Self-Assessment | `[SENS:...]` in Bash description | Claude's own risk rating for this specific call |
 | **S2** — Skill-Declared Sensitivity | `action-sensitivity` in SKILL.md | The skill author's risk rating per action |
-| **S3** — Retrieval-Augmented LLM | Embed + KNN history search + Haiku | Personalized scoring from your past decisions |
+| **S3** — Historical User Preferences | Embed + KNN history search + Haiku | Personalized scoring from your past decisions |
 
 **Decision logic:**
 - Composite &ge; threshold (default 1.0) &rarr; **require confirmation**
@@ -148,10 +159,10 @@ aegis/
     lib/                    # Scoring, skill parsing, embeddings, LLM assessor
   skills/
     flag/SKILL.md           # /flag feedback command
+  examples/skills/
     example-trading/        # Demo skill with action-sensitivity
-  examples/
-    SKILL.before.md         # A skill before conversion
-    SKILL.after.md          # The same skill after ./aegis_convert.py
+    deploy-manager/         # Before/after aegis_convert.py conversion
+  demo/                     # Try Aegis with a mock email skill
   config/default.toml      # Default thresholds
   aegis_convert.py         # Skill migration script
   install.sh / uninstall.sh

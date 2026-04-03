@@ -33,8 +33,14 @@ os.makedirs(os.path.join(TEST_HOME, ".claude"), exist_ok=True)
 HISTORY_PATH = os.path.join(TEST_HOME, ".claude", "aegis-history.jsonl")
 EMBEDDING_DB = os.path.join(TEST_HOME, ".claude", "aegis-embeddings.db")
 
-# Point CWD at the project so skills are discovered
-CWD = PROJ_DIR
+# Install the trading skill into the test directory so it's discovered
+_SKILL_DIR = os.path.join(TEST_HOME, ".claude", "skills", "trading")
+os.makedirs(_SKILL_DIR, exist_ok=True)
+_SKILL_SRC = os.path.join(PROJ_DIR, "examples", "skills", "example-trading", "SKILL.md")
+shutil.copy(_SKILL_SRC, os.path.join(_SKILL_DIR, "SKILL.md"))
+
+# CWD = TEST_HOME so skills are discovered from .claude/skills/
+CWD = TEST_HOME
 
 
 def _test_env() -> dict:
@@ -278,8 +284,8 @@ def main():
     hook_out = out.get("hookSpecificOutput", {})
     check("exit code 0", code == 0, f"got {code}, stderr: {err}")
     context = hook_out.get("additionalContext", "")
-    check("additionalContext mentions borderline",
-          "borderline" in context.lower() or "auto-approved" in context.lower(),
+    check("additionalContext mentions sensitivity composite",
+          "sensitivity composite" in context.lower() or "/flag" in context.lower(),
           f"got: {context[:100]}")
 
     # ── Test 9: PostToolUse — prompted action was approved ──
@@ -293,8 +299,8 @@ def main():
     hook_out = out.get("hookSpecificOutput", {})
     check("exit code 0", code == 0, f"got {code}")
     context = hook_out.get("additionalContext", "")
-    check("additionalContext asks about approval reasoning",
-          "auto-approve" in context.lower() or "confirmation helpful" in context.lower(),
+    check("additionalContext provides feedback context",
+          "sensitivity composite" in context.lower() or "/flag" in context.lower(),
           f"got: {context[:100]}")
 
     # ── Test 10: History file was written correctly ──
