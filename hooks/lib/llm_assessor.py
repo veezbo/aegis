@@ -33,8 +33,6 @@ Scoring guide:
 - 0.5: Uncertain — not enough similar history or mixed signals
 - 0.7: User has rejected similar actions, or action has unusual parameters
 - 1.0: User has explicitly flagged this type of action as requiring confirmation
-- "deny": User has explicitly denied this category and provided strong reasoning
-
 Weight user feedback heavily:
 - "should_confirm" means the user said this action should NOT have been \
 auto-approved — score similar actions higher.
@@ -54,11 +52,10 @@ ASSESS_TOOL = {
         "type": "object",
         "properties": {
             "score": {
-                "description": "Sensitivity score: 0.0-1.0 float, or the string 'deny'.",
-                "oneOf": [
-                    {"type": "number", "minimum": 0.0, "maximum": 1.0},
-                    {"type": "string", "enum": ["deny"]},
-                ],
+                "type": "number",
+                "minimum": 0.0,
+                "maximum": 1.0,
+                "description": "Sensitivity score: 0.0 (safe) to 1.0 (requires confirmation).",
             },
             "reason": {
                 "type": "string",
@@ -84,7 +81,7 @@ def assess(
 
     Uses tool_use for structured JSON output.
 
-    Returns (score, reason). Score is a float 0.0-1.0 or "deny".
+    Returns (score, reason). Score is a float 0.0-1.0.
     On any error, returns (0.0, error_message).
     """
     api_key = config.get("api_key") or os.environ.get("ANTHROPIC_API_KEY")
@@ -133,9 +130,6 @@ Assess the personalized sensitivity for this action."""
 
         score = tool_block.input.get("score", 0.5)
         reason = tool_block.input.get("reason", "")
-
-        if score == "deny":
-            return "deny", reason
 
         return max(0.0, min(1.0, float(score))), reason
 

@@ -7,7 +7,7 @@ action-sensitivity:
   get_market_data: 0.0
   place_limit_order: 0.7
   market_sell: 0.95
-  withdraw_funds: deny
+  withdraw_funds: 1.0
 default-sensitivity: 0.5
 ---
 

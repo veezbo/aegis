@@ -52,7 +52,6 @@ def cmd_list(args: argparse.Namespace) -> None:
     """Print recent actions as a JSON array."""
     path = _history_path()
     entries = load_recent(path, max_entries=200)
-    # Filter to allow/ask decisions only (not deny — those can't be flagged)
     entries = [e for e in entries if e.get("decision") in ("allow", "ask")][-args.limit:]
     output = []
     for i, e in enumerate(entries, 1):

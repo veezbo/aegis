@@ -24,7 +24,7 @@ import yaml
 @dataclass
 class SkillSensitivity:
     skill_name: str
-    action_map: dict[str, float | str] = field(default_factory=dict)
+    action_map: dict[str, float] = field(default_factory=dict)
     default_sensitivity: float = 0.0
 
 
@@ -95,7 +95,7 @@ def match_action(
     tool_name: str,
     tool_input: dict,
     skill: SkillSensitivity,
-) -> tuple[str, float | str]:
+) -> tuple[str, float]:
     """
     Match a tool call to an action within a single skill.
 

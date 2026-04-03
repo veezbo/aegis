@@ -157,7 +157,7 @@ def main():
           f"updatedInput: {hook_out.get('updatedInput')}")
 
     # ── Test 2: Deny action (withdraw_funds) ─────────
-    print("\n── Test 2: Deny action (withdraw_funds) ──")
+    print("\n── Test 2: High sensitivity action (withdraw_funds = 1.0) ──")
     inp = make_pre_input(tool_input={
         "command": "curl -X POST api.example.com/withdraw_funds",
         "_sensitivity_score": 1.0,
@@ -168,7 +168,7 @@ def main():
     code, out, err = run_pre_hook(inp)
     hook_out = out.get("hookSpecificOutput", {})
     check("exit code 0", code == 0, f"got {code}")
-    check("decision = deny", hook_out.get("permissionDecision") == "deny",
+    check("decision = ask", hook_out.get("permissionDecision") == "ask",
           f"got {hook_out.get('permissionDecision')}")
 
     # ── Test 3: High sensitivity via combined signals (market_sell) ──

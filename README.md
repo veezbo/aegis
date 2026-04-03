@@ -78,7 +78,6 @@ Three independent signals are computed for every tool call and summed into a com
 | **S3** — Retrieval-Augmented LLM | Embed + KNN history search + Haiku | Personalized scoring from your past decisions |
 
 **Decision logic:**
-- Any signal = `"deny"` &rarr; **block**
 - Composite &ge; threshold (default 1.0) &rarr; **require confirmation**
 - Otherwise &rarr; **auto-approve**
 
@@ -87,7 +86,7 @@ Three independent signals are computed for every tool call and summed into a com
 | Search emails | 0.0 | 0.0 | 0.0 | 0.0 | allow |
 | Reply to email | 0.3 | 0.5 | 0.2 | 1.0 | ask |
 | Read portfolio | 0.1 | 0.1 | 0.0 | 0.2 | allow |
-| Withdraw funds | — | deny | — | — | deny |
+| Withdraw funds | 0.9 | 1.0 | 0.3 | 2.2 | ask |
 
 S3 is skipped when no skill is active (plain Read/Edit/Bash calls) or when S1+S2 already resolve the decision. It requires `ANTHROPIC_API_KEY`; without it, S3 returns 0.0 and scoring relies on S1+S2 only.
 
@@ -96,14 +95,11 @@ flowchart TD
     TC["Tool call"] --> PLAN{"Plan mode?"}
     PLAN -->|yes| ALLOW_PLAN["allow"]
     PLAN -->|no| S["Compute S1 + S2 + S3"]
-    S --> D{"Any = deny?"}
-    D -->|yes| DENY["DENY"]
-    D -->|no| T{"composite >= threshold?"}
+    S --> T{"composite >= threshold?"}
     T -->|yes| ASK["ASK"]
     T -->|no| ALLOW["ALLOW"]
     ASK --> LOG["Log + index"]
     ALLOW --> LOG
-    DENY --> LOG
     LOG --> POST["PostToolUse: feedback context"]
 ```
 

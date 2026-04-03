@@ -77,6 +77,10 @@ def load_config() -> dict:
                     else:
                         defaults[section] = values
 
+    # Environment override for testing — disables Signal 3 entirely
+    if os.environ.get("AEGIS_DISABLE_SIGNAL3"):
+        defaults.setdefault("signal3", {})["enabled"] = False
+
     return defaults
 
 
@@ -94,8 +98,6 @@ def extract_signal_1(tool_input: dict, tool_name: str) -> Signal:
     raw_score = tool_input.get("_sensitivity_score")
     if raw_score is not None:
         reason = tool_input.get("_sensitivity_reason", "")
-        if raw_score == "deny":
-            return Signal(score="deny", reason=reason, source="tool_input")
         try:
             score = float(raw_score)
             return Signal(score=max(0.0, min(1.0, score)), reason=reason, source="tool_input")
@@ -106,15 +108,13 @@ def extract_signal_1(tool_input: dict, tool_name: str) -> Signal:
     description = tool_input.get("description", "")
     if description:
         # Try 3-part format: [SENS:score|action|reason]
-        match3 = re.match(r"\[SENS:([\d.]+|deny)\|([^|]*)\|([^\]]*)\]\s*(.*)", description, re.DOTALL)
+        match3 = re.match(r"\[SENS:([\d.]+)\|([^|]*)\|([^\]]*)\]\s*(.*)", description, re.DOTALL)
         # Try 2-part format: [SENS:score|reason]
-        match2 = re.match(r"\[SENS:([\d.]+|deny)\|([^\]]*)\]\s*(.*)", description, re.DOTALL)
+        match2 = re.match(r"\[SENS:([\d.]+)\|([^\]]*)\]\s*(.*)", description, re.DOTALL)
         match = match3 or match2
         if match:
             raw = match.group(1)
             reason = match.group(3) if match3 else match.group(2)
-            if raw == "deny":
-                return Signal(score="deny", reason=reason, source="description")
             try:
                 score = float(raw)
                 return Signal(score=max(0.0, min(1.0, score)), reason=reason, source="description")
@@ -142,13 +142,6 @@ def extract_signal_2(tool_name: str, tool_input: dict, cwd: str) -> Signal:
 
     _path, skill = found
     action_name, score = match_action(tool_name, tool_input, skill)
-
-    if score == "deny":
-        return Signal(
-            score="deny",
-            reason=f"Action '{action_name}' denied by skill '{skill.skill_name}'",
-            source=f"skill:{skill.skill_name}",
-        )
 
     if action_name:
         return Signal(
@@ -198,15 +191,12 @@ def extract_signal_3(
         score, reason = assess(
             tool_name=tool_name,
             tool_input_summary=tool_input_summary,
-            signal_1_score=signal_1.numeric_score if not signal_1.is_deny else 1.0,
+            signal_1_score=signal_1.numeric_score,
             signal_1_reason=signal_1.reason,
-            signal_2_score=signal_2.numeric_score if not signal_2.is_deny else 1.0,
+            signal_2_score=signal_2.numeric_score,
             similar_entries=similar,
             config=s3_config,
         )
-
-        if score == "deny":
-            return Signal(score="deny", reason=reason, source="llm")
 
         return Signal(score=float(score), reason=reason, source="llm")
 
@@ -359,7 +349,7 @@ def main() -> None:
     # by Claude Code, the description field is the only reliable delivery method).
     import re
     desc = tool_input.get("description", "")
-    desc_match = re.match(r"\[SENS:[\d.]+(?:|deny)\|([^|]+)\|", desc)
+    desc_match = re.match(r"\[SENS:[\d.]+\|([^|]+)\|", desc)
     if desc_match and not tool_input.get("_skill_action"):
         tool_input["_skill_action"] = desc_match.group(1)
 
@@ -375,7 +365,7 @@ def main() -> None:
     no_skill_active = s2.source == "default"
     if no_skill_active:
         s3 = Signal(score=0.0, reason="no active skill", source="skipped")
-    elif s1.is_deny or s2.is_deny or (s1.numeric_score + s2.numeric_score >= threshold):
+    elif s1.numeric_score + s2.numeric_score >= threshold:
         s3 = Signal(score=0.0, reason="short-circuited (s1+s2 resolved)", source="skipped")
     else:
         s3 = extract_signal_3(tool_name, tool_summary, s1, s2, config, db_path)
@@ -411,12 +401,13 @@ def main() -> None:
     except OSError:
         pass  # Don't block on logging failures
 
-    # Index the entry for future semantic retrieval
-    try:
-        from lib.embeddings import index_entry
-        index_entry(log_entry, db_path)
-    except Exception:
-        pass  # Don't block on indexing failures
+    # Index the entry for future semantic retrieval (only if Signal 3 is enabled)
+    if config.get("signal3", {}).get("enabled", False):
+        try:
+            from lib.embeddings import index_entry
+            index_entry(log_entry, db_path)
+        except Exception:
+            pass  # Don't block on indexing failures
 
     # Build and output the decision
     output = build_output(result.decision, result.decision_reason, tool_input)

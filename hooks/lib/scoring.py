@@ -16,18 +16,12 @@ from typing import Literal
 
 @dataclass
 class Signal:
-    score: float | str  # float 0.0-1.0, or "deny"
+    score: float
     reason: str
     source: str
 
     @property
-    def is_deny(self) -> bool:
-        return self.score == "deny"
-
-    @property
     def numeric_score(self) -> float:
-        if self.is_deny:
-            return float("inf")
         return float(self.score)
 
 
@@ -37,7 +31,7 @@ class CompositeResult:
     signal_2: Signal
     signal_3: Signal
     composite: float
-    decision: Literal["allow", "ask", "deny"]
+    decision: Literal["allow", "ask"]
     decision_reason: str
 
 
@@ -51,24 +45,10 @@ def compute_composite(
     Compute composite score from all three signals.
 
     Rules:
-    - If any signal is "deny", decision is "deny"
     - If sum of numeric scores >= ask_threshold, decision is "ask"
     - Otherwise, decision is "allow"
     """
     signals = [signal_1, signal_2, signal_3]
-
-    # Deny-wins: any explicit deny blocks outright
-    for sig in signals:
-        if sig.is_deny:
-            return CompositeResult(
-                signal_1=signal_1,
-                signal_2=signal_2,
-                signal_3=signal_3,
-                composite=float("inf"),
-                decision="deny",
-                decision_reason=f"Explicit deny from {sig.source}: {sig.reason}",
-            )
-
     composite = sum(sig.numeric_score for sig in signals)
 
     if composite >= ask_threshold:

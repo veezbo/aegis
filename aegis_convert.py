@@ -41,11 +41,10 @@ ANALYSIS_TOOL = {
                             "description": "snake_case action name (e.g. send_email, delete_record)",
                         },
                         "score": {
-                            "description": "0.0-1.0 float, or 'deny' for actions that must never be auto-approved.",
-                            "oneOf": [
-                                {"type": "number", "minimum": 0.0, "maximum": 1.0},
-                                {"type": "string", "enum": ["deny"]},
-                            ],
+                            "type": "number",
+                            "minimum": 0.0,
+                            "maximum": 1.0,
+                            "description": "0.0 (safe, auto-approve) to 1.0 (high risk, require confirmation).",
                         },
                         "description": {
                             "type": "string",
@@ -105,8 +104,6 @@ modifying records, replying)
 calls with consequences
 - 0.9-1.0: Critical — irreversible destructive actions, bulk operations on \
 sensitive data
-- "deny": Must never be auto-approved (e.g. fund withdrawals, account deletion)
-
 Guidelines:
 - Use snake_case for action names
 - Extract every distinct action the skill can perform
@@ -287,7 +284,7 @@ def main():
     print(f"Found {len(analysis['actions'])} actions:", file=sys.stderr)
     for a in analysis["actions"]:
         score = a["score"]
-        label = "deny" if score == "deny" else f"{score:.1f}" if isinstance(score, (int, float)) else str(score)
+        label = f"{score:.1f}" if isinstance(score, (int, float)) else str(score)
         print(f"  {a['name']:30s} {label:>5s}  {a['description']}", file=sys.stderr)
     print(f"  {'(default)':30s} {analysis['default_sensitivity']:.1f}", file=sys.stderr)
 

@@ -18,7 +18,7 @@ action-sensitivity:
   get_market_data: 0.0
   place_limit_order: 0.7
   market_sell: 0.95
-  withdraw_funds: deny
+  withdraw_funds: 1.0
 default-sensitivity: 0.5
 ---
 
@@ -48,7 +48,7 @@ class TestParseSkillFrontmatter:
         assert result is not None
         assert result.skill_name == "example-trading"
         assert result.action_map["get_portfolio"] == 0.1
-        assert result.action_map["withdraw_funds"] == "deny"
+        assert result.action_map["withdraw_funds"] == 1.0
         assert result.default_sensitivity == 0.5
         os.unlink(f.name)
 
@@ -84,7 +84,7 @@ class TestMatchAction:
                 "get_market_data": 0.0,
                 "place_limit_order": 0.7,
                 "market_sell": 0.95,
-                "withdraw_funds": "deny",
+                "withdraw_funds": 1.0,
             },
             default_sensitivity=0.5,
         )
@@ -105,7 +105,7 @@ class TestMatchAction:
         tool_input = {"command": "curl api.example.com/withdraw_funds -d '{\"amount\": 1000}'"}
         action, score = match_action("Bash", tool_input, self.skill)
         assert action == "withdraw_funds"
-        assert score == "deny"
+        assert score == 1.0
 
     def test_command_substring_match_market_sell(self):
         tool_input = {"command": "curl -X POST api.example.com/orders -d '{\"type\":\"market_sell\"}'"}
@@ -125,11 +125,11 @@ class TestMatchAction:
         assert action == ""
         assert score == 0.5
 
-    def test_deny_action(self):
+    def test_high_sensitivity_action(self):
         tool_input = {"_skill_action": "withdraw_funds"}
         action, score = match_action("Bash", tool_input, self.skill)
         assert action == "withdraw_funds"
-        assert score == "deny"
+        assert score == 1.0
 
 
 class TestDiscoverSkills:

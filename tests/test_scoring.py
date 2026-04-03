@@ -38,22 +38,6 @@ class TestComputeComposite:
         assert result.decision == "ask"
         assert abs(result.composite - 1.4) < 1e-9
 
-    def test_any_deny_denies(self):
-        s1 = Signal(score=0.0, reason="", source="default")
-        s2 = Signal(score="deny", reason="blocked by skill", source="skill:trading")
-        s3 = Signal(score=0.0, reason="", source="default")
-        result = compute_composite(s1, s2, s3)
-        assert result.decision == "deny"
-        assert math.isinf(result.composite)
-        assert "blocked by skill" in result.decision_reason
-
-    def test_deny_wins_over_low_scores(self):
-        s1 = Signal(score=0.1, reason="", source="agent")
-        s2 = Signal(score=0.1, reason="", source="skill")
-        s3 = Signal(score="deny", reason="user flagged", source="llm")
-        result = compute_composite(s1, s2, s3)
-        assert result.decision == "deny"
-
     def test_custom_threshold(self):
         s1 = Signal(score=0.2, reason="", source="agent")
         s2 = Signal(score=0.2, reason="", source="skill")
@@ -71,15 +55,13 @@ class TestComputeComposite:
 
 
 class TestSignal:
-    def test_deny_signal(self):
-        s = Signal(score="deny", reason="blocked", source="skill")
-        assert s.is_deny is True
-        assert math.isinf(s.numeric_score)
-
     def test_numeric_signal(self):
         s = Signal(score=0.7, reason="moderate", source="agent")
-        assert s.is_deny is False
         assert s.numeric_score == 0.7
+
+    def test_zero_signal(self):
+        s = Signal(score=0.0, reason="safe", source="default")
+        assert s.numeric_score == 0.0
 
 
 class TestIsBorderline:

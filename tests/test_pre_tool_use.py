@@ -20,7 +20,7 @@ action-sensitivity:
   get_market_data: 0.0
   place_limit_order: 0.7
   market_sell: 0.95
-  withdraw_funds: deny
+  withdraw_funds: 1.0
 default-sensitivity: 0.5
 ---
 
@@ -37,11 +37,10 @@ def run_hook(input_data: dict, cwd: str | None = None) -> dict:
         text=True,
         cwd=cwd or os.path.dirname(HOOK_SCRIPT),
         env={
-            **os.environ,
+            **{k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"},
             "PYTHONPATH": os.path.dirname(HOOK_SCRIPT),
-            # Isolate from user config (~/.claude/aegis.toml) so Signal 3
-            # doesn't make real API calls during tests.
             "HOME": cwd or os.path.dirname(HOOK_SCRIPT),
+            "AEGIS_DISABLE_SIGNAL3": "1",
         },
     )
     if result.returncode != 0:
@@ -81,14 +80,14 @@ class TestPreToolUseHook:
             "tool_use_id": "toolu_test_001",
         }
 
-    def test_deny_action(self):
-        """withdraw_funds should be denied."""
+    def test_high_sensitivity_action(self):
+        """withdraw_funds (1.0) should require confirmation."""
         input_data = self._make_input(
             tool_input={"command": "curl -X POST api.example.com/withdraw_funds -d '{\"amount\": 1000}'"}
         )
         output = run_hook(input_data, cwd=self.tmpdir)
         decision = output["hookSpecificOutput"]["permissionDecision"]
-        assert decision == "deny"
+        assert decision == "ask"
 
     def test_low_sensitivity_allows(self):
         """get_portfolio (0.1) should be allowed (below 1.0 threshold)."""
@@ -137,7 +136,7 @@ class TestPreToolUseHook:
         )
         output = run_hook(input_data, cwd=self.tmpdir)
         decision = output["hookSpecificOutput"]["permissionDecision"]
-        assert decision == "deny"
+        assert decision == "ask"
 
     def test_sensitivity_fields_stripped(self):
         """_sensitivity_* fields should be removed from updatedInput."""
@@ -173,15 +172,10 @@ class TestExtractSignal1:
         assert sig.reason == "financial op"
         assert sig.source == "description"
 
-    def test_deny_from_tool_input(self):
-        sig = extract_signal_1({"_sensitivity_score": "deny", "_sensitivity_reason": "blocked"}, "Bash")
-        assert sig.is_deny
-        assert sig.source == "tool_input"
-
-    def test_deny_from_description(self):
-        sig = extract_signal_1({"description": "[SENS:deny|always blocked] Do something"}, "Bash")
-        assert sig.is_deny
-        assert sig.source == "description"
+    def test_invalid_score_from_tool_input(self):
+        sig = extract_signal_1({"_sensitivity_score": "invalid", "_sensitivity_reason": "blocked"}, "Bash")
+        assert sig.score == 0.0
+        assert sig.source == "default"
 
     def test_missing_returns_zero(self):
         sig = extract_signal_1({"command": "ls"}, "Bash")

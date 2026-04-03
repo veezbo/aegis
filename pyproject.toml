@@ -10,7 +10,7 @@ dependencies = [
     "sqlite-vec>=0.1.0",
 ]
 
-[project.optional-dependencies]
+[dependency-groups]
 dev = [
     "pytest>=7.0",
 ]

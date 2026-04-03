@@ -112,30 +112,6 @@ class TestAssess:
         assert "always confirm orders" in user_msg
 
     @patch("lib.llm_assessor.Anthropic", create=True)
-    def test_deny_response(self, mock_anthropic_cls):
-        mock_client = MagicMock()
-        mock_anthropic_cls.return_value = mock_client
-
-        tool_block = MagicMock()
-        tool_block.type = "tool_use"
-        tool_block.input = {"score": "deny", "reason": "user explicitly flagged"}
-        mock_response = MagicMock()
-        mock_response.content = [tool_block]
-        mock_client.messages.create.return_value = mock_response
-
-        score, reason = assess(
-            tool_name="Bash",
-            tool_input_summary="withdraw funds",
-            signal_1_score=0.0,
-            signal_1_reason="",
-            signal_2_score=0.0,
-            similar_entries=[],
-            config={"api_key": "test-key"},
-        )
-        assert score == "deny"
-        assert "flagged" in reason
-
-    @patch("lib.llm_assessor.Anthropic", create=True)
     def test_api_error_returns_zero(self, mock_anthropic_cls):
         mock_client = MagicMock()
         mock_anthropic_cls.return_value = mock_client
